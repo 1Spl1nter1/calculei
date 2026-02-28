@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calculei — Calculadoras Online Gratuitas</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #0d0d0d; --surface: #141414; --border: #2a2a2a;
+  --accent: #c8a96e; --text: #e8e0d4; --muted: #6b6560; --result-bg: #1a1814;
+}
+html { scroll-behavior: smooth; }
+body { background: var(--bg); color: var(--text); font-family: 'DM Mono', monospace; font-size: 14px; min-height: 100vh; overflow-x: hidden; }
+body::before {
+  content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 9999; opacity: 0.3;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.05'/%3E%3C/svg%3E");
+}
+
+/* HEADER */
+header {
+  border-bottom: 1px solid var(--border);
+  padding: 1.5rem clamp(1rem,5vw,4rem);
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem;
+  animation: fadeDown 0.7s ease both;
+}
+.logo { font-family: 'Cormorant Garamond', serif; font-size: 1.8rem; font-weight: 300; letter-spacing: 0.04em; }
+.logo span { color: var(--accent); font-style: italic; }
+.logo::after { content: '_'; color: var(--accent); animation: blink 1.2s step-end infinite; }
+.header-right { display: flex; flex-direction: column; align-items: flex-end; gap: 0.2rem; }
+.tagline { font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
+.counter-badge { font-size: 10px; letter-spacing: 0.1em; color: var(--muted); transition: color 0.3s; }
+.counter-badge.bump { color: var(--accent); animation: bump 0.35s ease; }
+
+/* HERO */
+.hero {
+  padding: 3.5rem clamp(1rem,5vw,4rem) 2.5rem;
+  border-bottom: 1px solid var(--border);
+  position: relative; overflow: hidden;
+  animation: fadeUp 0.8s ease both 0.1s;
+}
+.hero-bg {
+  position: absolute; right: 2rem; top: 50%; transform: translateY(-50%);
+  font-family: 'Cormorant Garamond', serif; font-size: clamp(4rem,12vw,9rem);
+  font-weight: 300; color: rgba(200,169,110,0.05); pointer-events: none; user-select: none;
+}
+.hero h1 { font-family: 'Cormorant Garamond', serif; font-size: clamp(1.9rem,4.5vw,3.8rem); font-weight: 300; line-height: 1.1; max-width: 540px; }
+.hero h1 em { font-style: italic; color: var(--accent); }
+.hero p { margin-top: 0.9rem; color: var(--muted); max-width: 380px; line-height: 1.7; font-size: 12px; }
+.hero-line { width: 0; height: 1px; background: linear-gradient(90deg,var(--accent),transparent); margin-top: 1.5rem; animation: expandLine 1s ease 0.8s both; }
+
+/* AD */
+.ad-slot {
+  margin: 0.75rem clamp(1rem,5vw,4rem);
+  background: var(--surface); border: 1px dashed var(--border); border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--muted); font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; min-height: 90px;
+}
+
+/* TABS */
+.nav-tabs {
+  padding: 0 clamp(1rem,5vw,4rem);
+  display: flex; border-bottom: 1px solid var(--border);
+  overflow-x: auto; animation: fadeUp 0.8s ease both 0.2s;
+}
+.nav-tabs::-webkit-scrollbar { display: none; }
+.tab-btn {
+  padding: 1.1rem 1.8rem; background: none; border: none;
+  color: var(--muted); font-family: 'DM Mono', monospace;
+  font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase;
+  cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px;
+  transition: color 0.2s, border-color 0.2s; white-space: nowrap;
+}
+.tab-btn:hover { color: var(--text); }
+.tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+/* MAIN */
+main { padding: 2rem clamp(1rem,5vw,4rem); animation: fadeUp 0.8s ease both 0.3s; }
+.calc-panel { display: none; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+.calc-panel.active { display: grid; }
+
+/* CARD */
+.card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 1.75rem;
+  opacity: 0; transform: translateY(16px);
+  transition: opacity 0.4s ease, transform 0.4s ease, border-color 0.25s ease;
+}
+.card.visible { opacity: 1; transform: translateY(0); }
+.card:hover { border-color: rgba(200,169,110,0.28); }
+.card-label { font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--muted); margin-bottom: 0.3rem; }
+.card-title { font-family: 'Cormorant Garamond', serif; font-size: 1.4rem; font-weight: 400; margin-bottom: 1.5rem; padding-bottom: 0.75rem; border-bottom: 1px solid var(--border); }
+
+/* FORM */
+.field { margin-bottom: 1rem; }
+label { display: block; font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin-bottom: 0.35rem; }
+.row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+
+/* NUM WRAPPER */
+.num-wrapper { display: flex; align-items: stretch; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; transition: border-color 0.2s, box-shadow 0.2s; }
+.num-wrapper:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(200,169,110,0.07); }
+input[type="number"] { flex: 1; min-width: 0; background: transparent; border: none; outline: none; color: var(--text); font-family: 'DM Mono', monospace; font-size: 13px; padding: 0.7rem 0.5rem; text-align: center; -moz-appearance: textfield; }
+input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-outer-spin-button { display: none; }
+.num-btn { width: 34px; flex-shrink: 0; background: transparent; border: none; color: var(--muted); font-size: 16px; cursor: pointer; user-select: none; display: flex; align-items: center; justify-content: center; transition: color 0.15s, background 0.15s; }
+.num-btn:hover { color: var(--accent); background: rgba(200,169,110,0.08); }
+.num-btn:active { background: rgba(200,169,110,0.15); }
+.num-btn.minus { border-right: 1px solid var(--border); }
+.num-btn.plus  { border-left:  1px solid var(--border); }
+
+select { width: 100%; background: var(--bg); border: 1px solid var(--border); color: var(--text); font-family: 'DM Mono', monospace; font-size: 13px; padding: 0.7rem 1rem; border-radius: 8px; outline: none; cursor: pointer; appearance: none; transition: border-color 0.2s; }
+select:focus { border-color: var(--accent); }
+select option { background: var(--bg); }
+
+/* BUTTON */
+.btn { width: 100%; padding: 0.85rem; background: var(--accent); color: #0d0d0d; border: none; border-radius: 8px; font-family: 'DM Mono', monospace; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; cursor: pointer; margin-top: 0.25rem; position: relative; overflow: hidden; transition: opacity 0.2s, transform 0.1s; }
+.btn:hover { opacity: 0.87; }
+.btn:active { transform: scale(0.99); }
+
+/* RESULT */
+.result { margin-top: 1.25rem; background: var(--result-bg); border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: 10px; padding: 1rem 1.25rem; display: none; }
+.result.show { display: block; animation: slideUp 0.35s cubic-bezier(0.16,1,0.3,1) both; }
+.result-label { font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); margin-bottom: 0.3rem; }
+.result-value { font-family: 'Cormorant Garamond', serif; font-size: 1.8rem; font-weight: 600; color: var(--accent); line-height: 1; }
+.result-detail { margin-top: 0.6rem; color: var(--muted); font-size: 11px; line-height: 1.8; border-top: 1px solid var(--border); padding-top: 0.6rem; }
+.result-detail strong { color: var(--text); }
+
+/* FOOTER */
+footer { border-top: 1px solid var(--border); padding: 1.5rem clamp(1rem,5vw,4rem); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem; color: var(--muted); font-size: 11px; letter-spacing: 0.08em; margin-top: 1.5rem; }
+
+/* DEMO WIDGET */
+.demo-widget { position: fixed; top: 5rem; right: 1.5rem; width: 215px; z-index: 500; animation: popIn 0.5s cubic-bezier(0.16,1,0.3,1) 1.8s both; }
+.demo-card { background: #161614; border: 1px solid rgba(200,169,110,0.2); border-radius: 14px; padding: 1rem 1.2rem; box-shadow: 0 12px 48px rgba(0,0,0,0.6); }
+.demo-head { display: flex; align-items: center; justify-content: space-between; padding-bottom: 0.6rem; margin-bottom: 0.7rem; border-bottom: 1px solid var(--border); }
+.demo-title { font-family: 'Cormorant Garamond', serif; font-size: 0.95rem; color: var(--text); }
+.demo-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); animation: pulse 2s ease infinite; }
+.demo-row { margin-bottom: 0.55rem; }
+.demo-lbl { font-size: 9px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); margin-bottom: 0.2rem; }
+.demo-val { font-size: 12px; font-family: 'DM Mono', monospace; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 0.3rem 0.6rem; min-height: 28px; display: flex; align-items: center; transition: border-color 0.3s; }
+.demo-val.active { border-color: var(--accent); }
+.demo-cursor { display: inline-block; width: 1px; height: 11px; background: var(--accent); margin-left: 1px; animation: blink 0.75s step-end infinite; visibility: hidden; }
+.demo-cursor.on { visibility: visible; }
+.demo-sep { height: 1px; background: var(--border); margin: 0.65rem 0; }
+.demo-result-row { display: flex; align-items: baseline; justify-content: space-between; }
+.demo-result-lbl { font-size: 9px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.demo-result-val { font-family: 'Cormorant Garamond', serif; font-size: 1.25rem; color: var(--accent); }
+.demo-foot { margin-top: 0.5rem; text-align: center; font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); opacity: 0.45; }
+
+/* KEYFRAMES */
+@keyframes fadeDown   { from{opacity:0;transform:translateY(-14px)} to{opacity:1;transform:translateY(0)} }
+@keyframes fadeUp     { from{opacity:0;transform:translateY(18px)}  to{opacity:1;transform:translateY(0)} }
+@keyframes slideUp    { from{opacity:0;transform:translateY(8px)}   to{opacity:1;transform:translateY(0)} }
+@keyframes popIn      { from{opacity:0;transform:scale(0.88) translateY(-8px)} to{opacity:1;transform:scale(1) translateY(0)} }
+@keyframes blink      { 0%,100%{opacity:1} 50%{opacity:0} }
+@keyframes bump       { 0%{transform:scale(1)} 50%{transform:scale(1.18)} 100%{transform:scale(1)} }
+@keyframes pulse      { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.3;transform:scale(0.6)} }
+@keyframes expandLine { to{width:180px} }
+
+/* RESPONSIVE */
+@media(max-width:860px){ .calc-panel{grid-template-columns:1fr} .demo-widget{display:none} }
+@media(max-width:560px){ .row-2{grid-template-columns:1fr} .hero-bg{display:none} header{flex-direction:column;align-items:flex-start} .header-right{align-items:flex-start} footer{flex-direction:column;text-align:center} }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Calcule<span>i</span></div>
+  <div class="header-right">
+    <div class="tagline">Calculadoras Online Gratuitas</div>
+    <div class="counter-badge" id="counter">0 calculos realizados</div>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="hero-bg">%</div>
+  <h1>Calcule com<br><em>precisao e clareza</em></h1>
+  <p>Ferramentas de calculo diretas, sem distracao. Financas, saude, matematica — tudo em um lugar.</p>
+  <div class="hero-line"></div>
+</section>
+
+<div class="ad-slot"><!-- Google AdSense: substitua pelo seu codigo -->Publicidade — Google AdSense</div>
+
+<nav class="nav-tabs">
+  <button class="tab-btn active" onclick="switchTab(event,'financas')">Financas</button>
+  <button class="tab-btn" onclick="switchTab(event,'saude')">Saude</button>
+  <button class="tab-btn" onclick="switchTab(event,'math')">Matematica</button>
+  <button class="tab-btn" onclick="switchTab(event,'outros')">Outros</button>
+</nav>
+
+<main>
+
+<!-- FINANCAS -->
+<div class="calc-panel active" id="panel-financas">
+  <div class="card">
+    <div class="card-label">Financas</div><div class="card-title">Juros Compostos</div>
+    <div class="field"><label>Capital Inicial (R$)</label><input type="number" id="jc-capital" placeholder="1000" min="0"></div>
+    <div class="row-2">
+      <div class="field"><label>Taxa ao Mes (%)</label><input type="number" id="jc-taxa" placeholder="1.2" step="0.01" min="0"></div>
+      <div class="field"><label>Periodo (meses)</label><input type="number" id="jc-periodo" placeholder="12" min="1"></div>
+    </div>
+    <button class="btn" onclick="calcJuros()">Calcular</button>
+    <div class="result" id="result-juros"><div class="result-label">Montante Final</div><div class="result-value" id="rv-juros"></div><div class="result-detail" id="rd-juros"></div></div>
+  </div>
+  <div class="card">
+    <div class="card-label">Financas</div><div class="card-title">Desconto / Porcentagem</div>
+    <div class="field"><label>Valor Original (R$)</label><input type="number" id="desc-valor" placeholder="250" min="0"></div>
+    <div class="field"><label>Desconto (%)</label><input type="number" id="desc-pct" placeholder="15" min="0" max="100"></div>
+    <button class="btn" onclick="calcDesconto()">Calcular</button>
+    <div class="result" id="result-desc"><div class="result-label">Valor com Desconto</div><div class="result-value" id="rv-desc"></div><div class="result-detail" id="rd-desc"></div></div>
+  </div>
+  <div class="card">
+    <div class="card-label">Financas</div><div class="card-title">Parcelamento com Juros</div>
+    <div class="field"><label>Valor Total (R$)</label><input type="number" id="parc-valor" placeholder="2000" min="0"></div>
+    <div class="row-2">
+      <div class="field"><label>Parcelas</label><input type="number" id="parc-num" placeholder="12" min="1"></div>
+      <div class="field"><label>Taxa ao Mes (%)</label><input type="number" id="parc-taxa" placeholder="2" step="0.1" min="0"></div>
+    </div>
+    <button class="btn" onclick="calcParcelamento()">Calcular</button>
+    <div class="result" id="result-parc"><div class="result-label">Valor da Parcela</div><div class="result-value" id="rv-parc"></div><div class="result-detail" id="rd-parc"></div></div>
+  </div>
+  <div class="card">
+    <div class="card-label">Financas</div><div class="card-title">Salario Liquido CLT</div>
+    <div class="field"><label>Salario Bruto (R$)</label><input type="number" id="sal-bruto" placeholder="5000" min="0"></div>
+    <div class="field"><label>Dependentes</label><input type="number" id="sal-dep" placeholder="0" min="0"></div>
+    <button class="btn" onclick="calcSalario()">Calcular</button>
+    <div class="result" id="result-sal"><div class="result-label">Salario Liquido Estimado</div><div class="result-value" id="rv-sal"></div><div class="result-detail" id="rd-sal"></div></div>
+  </div>
+</div>
+
+<!-- SAUDE -->
+<div class="calc-panel" id="panel-saude">
+  <div class="card">
+    <div class="card-label">Saude</div><div class="card-title">Indice de Massa Corporal</div>
+    <div class="row-2">
+      <div class="field"><label>Peso (kg)</label><input type="number" id="imc-peso" placeholder="70" min="1"></div>
+      <div class="field"><label>Altura (cm)</label><input type="number" id="imc-altura" placeholder="170" min="50"></div>
+    </div>
+    <button class="btn" onclick="calcIMC()">Calcular</button>
+    <div class="result" id="result-imc"><div class="result-label">Seu IMC</div><div class="result-value" id="rv-imc"></div><div class="result-detail" id="rd-imc"></div></div>
+  </div>
+  <div class="card">
+    <div class="card-label">Saude</div><div class="card-title">Agua Diaria Ideal</div>
+    <div class="field"><label>Peso (kg)</label><input type="number" id="agua-peso" placeholder="70" min="1"></div>
+    <div class="field"><label>Nivel de Atividade</label>
+      <select id="agua-atividade"><option value="30">Sedentario</option><option value="33">Levemente ativo</option><option value="37" selected>Moderadamente ativo</option><option value="40">Muito ativo</option></select>
+    </div>
+    <button class="btn" onclick="calcAgua()">Calcular</button>
+    <div class="result" id="result-agua"><div class="result-label">Consumo Recomendado</div><div class="result-value" id="rv-agua"></div><div class="result-detail" id="rd-agua"></div></div>
+  </div>
+  <div class="card">
+    <div class="card-label">Saude</div><div class="card-title">Taxa Metabolica Basal</div>
+    <div class="field"><label>Sexo</label><select id="tmb-sexo"><option value="M">Masculino</option><option value="F">Feminino</option></select></div>
+    <div class="row-2">
+      <div class="field"><label>Peso (kg)</label><input type="number" id="tmb-peso" placeholder="70"></div>
+      <div class="field"><label>Altura (cm)</label><input type="number" id="tmb-altura" placeholder="170"></div>
+    </div>
+    <div class="field"><label>Idade</label><input type="number" id="tmb-idade" placeholder="30"></div>
+    <button class="btn" onclick="calcTMB()">Calcular</button>
+    <div class="result" id="result-tmb"><div class="result-label">Calorias Basais / Dia</div><div class="result-value" id="rv-tmb"></div><div class="result-detail" id="rd-tmb"></div></div>
+  </div>
+  <div class="card">
+    <div class="card-label">Saude</div><div class="card-title">Peso Ideal</div>
+    <div class="field"><label>Sexo</label><select id="pi-sexo"><option value="M">Masculino</option><option value="F">Feminino</option></select></div>
+    <div class="field"><label>Altura (cm)</label><input type="number" id="pi-altura" placeholder="170"></div>
+    <button class="btn" onclick="calcPesoIdeal()">Calcular</button>
+    <div class="result" id="result-pi"><div class="result-label">Faixa de Peso Ideal</div><div class="result-value" id="rv-pi"></div><div class="result-detail" id="rd-pi"></div></div>
+  </div>
+</div>
+
+<!-- MATEMATICA -->
+<div class="calc-panel" id="panel-math">
+  <div class="card">
+    <div class="card-label">Matematica</div><div class="card-title">Calcular Porcentagem</div>
+    <div class="field"><label>Qual porcentagem de...</label><input type="number" id="pct-num" placeholder="15"></div>
+    <div class="field"><label>...esse valor?</label><input type="number" id="pct-total" placeholder="200"></div>
+    <button class="btn" onclick="calcPct()">Calcular</button>
+    <div class="result" id="result-pct"><div class="result-label">Resultado</div><div class="result-value" id="rv-pct"></div><div class="result-detail" id="rd-pct"></div></div>
+  </div>
+  <div class="card">
+    <div class="card-label">Matematica</div><div class="card-title">Regra de Tres Simples</div>
+    <div class="row-2">
+      <div class="field"><label>Valor A</label><input type="number" id="r3-a" placeholder="10"></div>
+      <div class="field"><label>Valor B</label><input type="number" id="r3-b" placeholder="25"></div>
+    </div>
+    <div class="field"><label>Valor C</label><input type="number" id="r3-c" placeholder="40"></div>
+    <button class="btn" onclick="calcRegra3()">Calcular X</button>
+    <div class="result" id="result-r3"><div class="result-label">X =</div><div class="result-value" id="rv-r3"></div><div class="result-detail" id="rd-r3"></div></div>
+  </div>
+  <div class="card">
+    <div class="card-label">Matematica</div><div class="card-title">Area de Figuras</div>
+    <div class="field"><label>Figura</label>
+      <select id="area-tipo" onchange="updateAreaFields()"><option value="quadrado">Quadrado</option><option value="retangulo">Retangulo</option><option value="circulo">Circulo</option><option value="triangulo">Triangulo</option></select>
+    </div>
+    <div id="area-fields"><div class="field"><label>Lado (m)</label><input type="number" id="area-a" placeholder="5"></div></div>
+    <button class="btn" onclick="calcArea()">Calcular</button>
+    <div class="result" id="result-area"><div class="result-label">Area</div><div class="result-value" id="rv-area"></div><div class="result-detail" id="rd-area"></div></div>
+  </div>
+  <div class="card">
+    <div class="card-label">Matematica</div><div class="card-title">Conversao de Unidades</div>
+    <div class="field"><label>Valor</label><input type="number" id="conv-val" placeholder="100"></div>
+    <div class="field"><label>Converter</label>
+      <select id="conv-tipo"><option value="km-mi">km para milhas</option><option value="mi-km">milhas para km</option><option value="kg-lb">kg para libras</option><option value="lb-kg">libras para kg</option><option value="c-f">Celsius para Fahrenheit</option><option value="f-c">Fahrenheit para Celsius</option><option value="m-ft">metros para pes</option><option value="ft-m">pes para metros</option><option value="l-gal">litros para galoes</option><option value="gal-l">galoes para litros</option></select>
+    </div>
+    <button class="btn" onclick="calcConversao()">Converter</button>
+    <div class="result" id="result-conv"><div class="result-label">Resultado</div><div class="result-value" id="rv-conv"></div><div class="result-detail" id="rd-conv"></div></div>
+  </div>
+</div>
+
+<!-- OUTROS -->
+<div class="calc-panel" id="panel-outros">
+  <div class="card">
+    <div class="card-label">Utilidades</div><div class="card-title">Calcular Combustivel</div>
+    <div class="field"><label>Distancia (km)</label><input type="number" id="comb-dist" placeholder="300"></div>
+    <div class="row-2">
+      <div class="field"><label>Consumo (km/L)</label><input type="number" id="comb-cons" placeholder="12" step="0.1"></div>
+      <div class="field"><label>Preco do Litro (R$)</label><input type="number" id="comb-preco" placeholder="5.89" step="0.01"></div>
+    </div>
+    <button class="btn" onclick="calcCombustivel()">Calcular</button>
+    <div class="result" id="result-comb"><div class="result-label">Custo Total</div><div class="result-value" id="rv-comb"></div><div class="result-detail" id="rd-comb"></div></div>
+  </div>
+  <div class="card">
+    <div class="card-label">Utilidades</div><div class="card-title">Divisao de Conta</div>
+    <div class="field"><label>Total da Conta (R$)</label><input type="number" id="gorp-total" placeholder="180"></div>
+    <div class="row-2">
+      <div class="field"><label>Pessoas</label><input type="number" id="gorp-pessoas" placeholder="4" min="1"></div>
+      <div class="field"><label>Gorjeta (%)</label><input type="number" id="gorp-pct" placeholder="10" min="0"></div>
+    </div>
+    <button class="btn" onclick="calcGorjeta()">Calcular</button>
+    <div class="result" id="result-gorp"><div class="result-label">Por pessoa</div><div class="result-value" id="rv-gorp"></div><div class="result-detail" id="rd-gorp"></div></div>
+  </div>
+  <div class="card">
+    <div class="card-label">Utilidades</div><div class="card-title">Tempo de Leitura</div>
+    <div class="field"><label>Numero de Paginas</label><input type="number" id="leit-pag" placeholder="200" min="1"></div>
+    <div class="field"><label>Velocidade de Leitura</label>
+      <select id="leit-vel"><option value="100">Lento (100 pag/h)</option><option value="200" selected>Normal (200 pag/h)</option><option value="300">Rapido (300 pag/h)</option><option value="500">Muito rapido</option></select>
+    </div>
+    <button class="btn" onclick="calcLeitura()">Calcular</button>
+    <div class="result" id="result-leit"><div class="result-label">Tempo Estimado</div><div class="result-value" id="rv-leit"></div><div class="result-detail" id="rd-leit"></div></div>
+  </div>
+  <div class="card">
+    <div class="card-label">Utilidades</div><div class="card-title">Valor por Hora</div>
+    <div class="field"><label>Salario Mensal (R$)</label><input type="number" id="hora-sal" placeholder="4000"></div>
+    <div class="field"><label>Carga Horaria Semanal</label>
+      <select id="hora-ch"><option value="20">20h</option><option value="30">30h</option><option value="40" selected>40h (padrao CLT)</option><option value="44">44h (maximo CLT)</option></select>
+    </div>
+    <button class="btn" onclick="calcHora()">Calcular</button>
+    <div class="result" id="result-hora"><div class="result-label">Valor por Hora</div><div class="result-value" id="rv-hora"></div><div class="result-detail" id="rd-hora"></div></div>
+  </div>
+</div>
+
+</main>
+
+<!-- DEMO WIDGET -->
+<div class="demo-widget">
+  <div class="demo-card">
+    <div class="demo-head">
+      <div class="demo-title">Juros Compostos</div>
+      <div class="demo-dot"></div>
+    </div>
+    <div class="demo-row">
+      <div class="demo-lbl">Capital Inicial</div>
+      <div class="demo-val" id="dv-capital"><span id="dv-capital-text"></span><span class="demo-cursor" id="dv-capital-cur"></span></div>
+    </div>
+    <div class="demo-row">
+      <div class="demo-lbl">Taxa ao Mes</div>
+      <div class="demo-val" id="dv-taxa"><span id="dv-taxa-text"></span><span class="demo-cursor" id="dv-taxa-cur"></span></div>
+    </div>
+    <div class="demo-row">
+      <div class="demo-lbl">Periodo</div>
+      <div class="demo-val" id="dv-periodo"><span id="dv-periodo-text"></span><span class="demo-cursor" id="dv-periodo-cur"></span></div>
+    </div>
+    <div class="demo-sep"></div>
+    <div class="demo-result-row">
+      <div class="demo-result-lbl">Montante</div>
+      <div class="demo-result-val" id="dv-result">—</div>
+    </div>
+    <div class="demo-foot">demonstracao ao vivo</div>
+  </div>
+</div>
+
+<div class="ad-slot" style="margin-top:0.5rem;"><!-- Google AdSense -->Publicidade — Google AdSense</div>
+
+<footer>
+  <div>Calculei — Calculadoras Online</div>
+  <div>Calculos de carater informativo. Consulte profissionais para decisoes criticas.</div>
+</footer>
+
+<script>
+const fmt  = (n,d=2) => new Intl.NumberFormat('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d}).format(n);
+const fmtR = n => 'R$ '+fmt(n);
+
+// COUNTER
+let calcCount=0;
+function bumpCounter(){
+  calcCount++;
+  const el=document.getElementById('counter');
+  el.textContent=calcCount+(calcCount===1?' calculo realizado':' calculos realizados');
+  el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
+  setTimeout(()=>el.classList.remove('bump'),400);
+}
+
+// SHOW RESULT
+function showResult(id,value,detail){
+  const el=document.getElementById('result-'+id); if(!el)return;
+  el.querySelector('.result-value').textContent=value;
+  if(detail) el.querySelector('.result-detail').innerHTML=detail;
+  el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
+  bumpCounter();
+}
+
+// TABS
+function switchTab(e,tab){
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  e.target.classList.add('active');
+  document.querySelectorAll('.calc-panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById('panel-'+tab).classList.add('active');
+  setTimeout(animateCards,20);
+}
+
+// CARD STAGGER
+function animateCards(){
+  document.querySelectorAll('.calc-panel.active .card').forEach((c,i)=>{
+    c.classList.remove('visible');
+    setTimeout(()=>c.classList.add('visible'),i*75);
+  });
+}
+
+// NUM INPUTS
+function wrapInputs(){
+  document.querySelectorAll('input[type="number"]').forEach(input=>{
+    if(input.closest('.num-wrapper'))return;
+    const step=parseFloat(input.step)||1;
+    const min=input.min!==''?parseFloat(input.min):-Infinity;
+    const max=input.max!==''?parseFloat(input.max):Infinity;
+    const wrap=document.createElement('div'); wrap.className='num-wrapper';
+    const bm=document.createElement('button'); bm.type='button'; bm.className='num-btn minus'; bm.textContent='−'; bm.tabIndex=-1;
+    const bp=document.createElement('button'); bp.type='button'; bp.className='num-btn plus';  bp.textContent='+'; bp.tabIndex=-1;
+    input.parentNode.insertBefore(wrap,input);
+    wrap.appendChild(bm); wrap.appendChild(input); wrap.appendChild(bp);
+    const prec=n=>{const d=(step.toString().split('.')[1]||'').length;return parseFloat(n.toFixed(d));};
+    const clamp=v=>Math.min(max,Math.max(min,v));
+    bm.addEventListener('click',()=>{input.value=prec(clamp((parseFloat(input.value)||0)-step));});
+    bp.addEventListener('click',()=>{input.value=prec(clamp((parseFloat(input.value)||0)+step));});
+    let hold;
+    const startHold=btn=>{let d=380;const r=()=>{btn.click();d=Math.max(50,d*0.82);hold=setTimeout(r,d);};hold=setTimeout(r,d);};
+    const stopHold=()=>clearTimeout(hold);
+    [bm,bp].forEach(b=>{
+      b.addEventListener('mousedown',()=>startHold(b));
+      b.addEventListener('mouseup',stopHold); b.addEventListener('mouseleave',stopHold);
+      b.addEventListener('touchstart',()=>startHold(b),{passive:true}); b.addEventListener('touchend',stopHold);
+    });
+  });
+}
+
+// CALC FUNCTIONS
+function calcJuros(){
+  const C=+document.getElementById('jc-capital').value, i=+document.getElementById('jc-taxa').value/100, n=+document.getElementById('jc-periodo').value;
+  if(!C||!i||!n)return; const M=C*Math.pow(1+i,n),j=M-C;
+  showResult('juros',fmtR(M),`Capital inicial: <strong>${fmtR(C)}</strong><br>Juros acumulados: <strong>${fmtR(j)}</strong><br>Rendimento: <strong>${fmt((j/C)*100)}%</strong>`);
+}
+function calcDesconto(){
+  const V=+document.getElementById('desc-valor').value, p=+document.getElementById('desc-pct').value;
+  if(!V||!p)return; const d=V*p/100;
+  showResult('desc',fmtR(V-d),`Desconto de <strong>${fmtR(d)}</strong> — economia de <strong>${fmt(p)}%</strong>`);
+}
+function calcParcelamento(){
+  const PV=+document.getElementById('parc-valor').value, n=+document.getElementById('parc-num').value, i=+document.getElementById('parc-taxa').value/100;
+  if(!PV||!n)return; const parc=i===0?PV/n:PV*(i*Math.pow(1+i,n))/(Math.pow(1+i,n)-1), total=parc*n;
+  showResult('parc',fmtR(parc),`Total pago: <strong>${fmtR(total)}</strong><br>Acrescimo: <strong>${fmtR(total-PV)}</strong><br>${n} parcelas`);
+}
+function calcSalario(){
+  const bruto=+document.getElementById('sal-bruto').value, dep=+document.getElementById('sal-dep').value||0;
+  if(!bruto)return;
+  let inss=0,prev=0;
+  for(const[t,a]of[[1412,.075],[2666.68,.09],[4000.03,.12],[7786.02,.14]]){if(bruto<=t){inss+=(bruto-prev)*a;break;}inss+=(t-prev)*a;prev=t;}
+  inss=Math.min(inss,908.86);
+  const base=bruto-inss-dep*189.59;
+  let ir=0;
+  if(base>4664.68)ir=base*.275-896; else if(base>3751.05)ir=base*.225-662.77; else if(base>2826.65)ir=base*.15-381.44; else if(base>2259.20)ir=base*.075-169.44;
+  ir=Math.max(0,ir);
+  showResult('sal',fmtR(bruto-inss-ir),`Bruto: <strong>${fmtR(bruto)}</strong><br>INSS: <strong>-${fmtR(inss)}</strong><br>IRRF: <strong>-${fmtR(ir)}</strong>`);
+}
+function calcIMC(){
+  const p=+document.getElementById('imc-peso').value, h=+document.getElementById('imc-altura').value/100;
+  if(!p||!h)return; const imc=p/(h*h);
+  const cls=imc<18.5?'Abaixo do peso':imc<25?'Peso normal':imc<30?'Sobrepeso':imc<35?'Obesidade I':imc<40?'Obesidade II':'Obesidade III';
+  showResult('imc',fmt(imc),`Classificacao: <strong>${cls}</strong>`);
+}
+function calcAgua(){
+  const p=+document.getElementById('agua-peso').value, ml=+document.getElementById('agua-atividade').value;
+  if(!p)return; const t=p*ml/1000;
+  showResult('agua',fmt(t,1)+' litros',`Equivalente a <strong>${Math.round(t*1000/250)} copos</strong> de 250ml`);
+}
+function calcTMB(){
+  const s=document.getElementById('tmb-sexo').value, p=+document.getElementById('tmb-peso').value, h=+document.getElementById('tmb-altura').value, i=+document.getElementById('tmb-idade').value;
+  if(!p||!h||!i)return;
+  const tmb=s==='M'?88.36+13.4*p+4.8*h-5.7*i:447.6+9.2*p+3.1*h-4.3*i;
+  showResult('tmb',Math.round(tmb)+' kcal',`Com atividade moderada: <strong>${Math.round(tmb*1.55)} kcal</strong>`);
+}
+function calcPesoIdeal(){
+  const h=+document.getElementById('pi-altura').value; if(!h)return;
+  const hm=h/100; showResult('pi',`${fmt(18.5*hm*hm,1)} – ${fmt(24.9*hm*hm,1)} kg`,`Baseado em IMC saudavel (18.5 – 24.9)`);
+}
+function calcPct(){
+  const p=+document.getElementById('pct-num').value, t=+document.getElementById('pct-total').value;
+  if(!p||!t)return; showResult('pct',fmt(p/100*t),`${fmt(p)}% de ${fmt(t)} = <strong>${fmt(p/100*t)}</strong>`);
+}
+function calcRegra3(){
+  const a=+document.getElementById('r3-a').value, b=+document.getElementById('r3-b').value, c=+document.getElementById('r3-c').value;
+  if(!a||!b||!c)return; showResult('r3',fmt(b*c/a),`Se ${a} → ${b}, entao ${c} → <strong>${fmt(b*c/a)}</strong>`);
+}
+function updateAreaFields(){
+  const t=document.getElementById('area-tipo').value, el=document.getElementById('area-fields');
+  const mp={quadrado:`<div class="field"><label>Lado (m)</label><input type="number" id="area-a" placeholder="5"></div>`,retangulo:`<div class="row-2"><div class="field"><label>Comprimento</label><input type="number" id="area-a" placeholder="8"></div><div class="field"><label>Largura</label><input type="number" id="area-b" placeholder="5"></div></div>`,circulo:`<div class="field"><label>Raio (m)</label><input type="number" id="area-a" placeholder="3"></div>`,triangulo:`<div class="row-2"><div class="field"><label>Base</label><input type="number" id="area-a" placeholder="6"></div><div class="field"><label>Altura</label><input type="number" id="area-b" placeholder="4"></div></div>`};
+  el.innerHTML=mp[t]; wrapInputs();
+}
+function calcArea(){
+  const t=document.getElementById('area-tipo').value, a=+document.getElementById('area-a').value;
+  const b=document.getElementById('area-b')?+document.getElementById('area-b').value:0; if(!a)return;
+  const mp={quadrado:[a*a,`${a}²`],retangulo:[a*b,`${a}×${b}`],circulo:[Math.PI*a*a,`π×${a}²`],triangulo:[a*b/2,`(${a}×${b})÷2`]};
+  const[area,f]=mp[t]; showResult('area',fmt(area)+' m²',`${f} = <strong>${fmt(area)} m²</strong>`);
+}
+function calcConversao(){
+  const v=+document.getElementById('conv-val').value, t=document.getElementById('conv-tipo').value; if(!v)return;
+  const mp={'km-mi':[v*.621371,'mi'],'mi-km':[v*1.60934,'km'],'kg-lb':[v*2.20462,'lb'],'lb-kg':[v*.453592,'kg'],'c-f':[v*9/5+32,'°F'],'f-c':[(v-32)*5/9,'°C'],'m-ft':[v*3.28084,'ft'],'ft-m':[v*.3048,'m'],'l-gal':[v*.264172,'gal'],'gal-l':[v*3.78541,'L']};
+  const[res,unit]=mp[t]; showResult('conv',fmt(res)+' '+unit,`${fmt(v)} = <strong>${fmt(res)} ${unit}</strong>`);
+}
+function calcCombustivel(){
+  const d=+document.getElementById('comb-dist').value, c=+document.getElementById('comb-cons').value, p=+document.getElementById('comb-preco').value;
+  if(!d||!c||!p)return; const l=d/c;
+  showResult('comb',fmtR(l*p),`Litros: <strong>${fmt(l,1)} L</strong> — ${d}km a ${c}km/L`);
+}
+function calcGorjeta(){
+  const t=+document.getElementById('gorp-total').value, p=+document.getElementById('gorp-pessoas').value, g=+document.getElementById('gorp-pct').value||0;
+  if(!t||!p)return; const gv=t*g/100, total=t+gv;
+  showResult('gorp',fmtR(total/p),`Gorjeta: <strong>${fmtR(gv)}</strong> — Total: <strong>${fmtR(total)}</strong>`);
+}
+function calcLeitura(){
+  const pg=+document.getElementById('leit-pag').value, vel=+document.getElementById('leit-vel').value; if(!pg)return;
+  const h=pg/vel, hh=Math.floor(h), mm=Math.round((h-hh)*60);
+  showResult('leit',hh+'h '+mm+'min',`${pg} paginas a <strong>${vel} pag/h</strong> — lendo 1h/dia: <strong>${Math.ceil(pg/vel)} dias</strong>`);
+}
+function calcHora(){
+  const s=+document.getElementById('hora-sal').value, ch=+document.getElementById('hora-ch').value; if(!s)return;
+  const hm=(ch/5)*(52/12)*5, ph=s/hm;
+  showResult('hora',fmtR(ph),`~${Math.round(hm)}h por mes — por dia: <strong>${fmtR(ph*8)}</strong>`);
+}
+
+// DEMO LOOP
+const SCENES=[
+  {capital:'R$ 5.000',taxa:'1,2% a.m.',periodo:'24 meses',C:5000,i:.012,n:24},
+  {capital:'R$ 10.000',taxa:'0,8% a.m.',periodo:'12 meses',C:10000,i:.008,n:12},
+  {capital:'R$ 1.500',taxa:'2,0% a.m.',periodo:'36 meses',C:1500,i:.02,n:36},
+  {capital:'R$ 25.000',taxa:'1,5% a.m.',periodo:'18 meses',C:25000,i:.015,n:18},
+];
+let sceneIdx=0;
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+async function typeIn(textId,curId,fieldId,text){
+  const span=document.getElementById(textId), cur=document.getElementById(curId), field=document.getElementById(fieldId);
+  span.textContent=''; cur.classList.add('on'); field.classList.add('active');
+  for(const ch of text){ span.textContent+=ch; await sleep(55+Math.random()*45); }
+  cur.classList.remove('on'); field.classList.remove('active');
+}
+async function clearIn(textId){
+  const span=document.getElementById(textId);
+  while(span.textContent.length>0){span.textContent=span.textContent.slice(0,-1);await sleep(28);}
+}
+async function countUp(target){
+  const el=document.getElementById('dv-result');
+  for(let i=1;i<=35;i++){el.textContent=fmtR(target*i/35);await sleep(750/35);}
+}
+async function demoLoop(){
+  await sleep(2200);
+  while(true){
+    const s=SCENES[sceneIdx++%SCENES.length];
+    await clearIn('dv-capital-text'); await clearIn('dv-taxa-text'); await clearIn('dv-periodo-text');
+    document.getElementById('dv-result').textContent='—';
+    await sleep(300);
+    await typeIn('dv-capital-text','dv-capital-cur','dv-capital',s.capital); await sleep(200);
+    await typeIn('dv-taxa-text','dv-taxa-cur','dv-taxa',s.taxa); await sleep(200);
+    await typeIn('dv-periodo-text','dv-periodo-cur','dv-periodo',s.periodo); await sleep(400);
+    await countUp(s.C*Math.pow(1+s.i,s.n));
+    await sleep(3800);
+  }
+}
+
+window.addEventListener('DOMContentLoaded',()=>{
+  wrapInputs();
+  setTimeout(animateCards,250);
+  demoLoop();
+});
+</script>
+</body>
+</html>
